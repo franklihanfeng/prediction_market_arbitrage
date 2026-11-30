@@ -1,0 +1,16 @@
+venue,market_id,event_id,question,rules,close_time,result,volume,yes_token,no_token,series
+kalshi,SYN-K-0,SYN-EV-0,Fed decision in Dec 2025? — Cut 25bps,Resolves Yes if the Federal Reserve cuts the upper bound by 25bps.,2025-12-10 19:00:00+00:00,yes,,,,SYN
+polymarket,0xsyn0000,syn-0,Fed decreases interest rates by 25 bps after December 2025 meeting?,Resolves Yes if the FOMC lowers the target range by 25 bps. Source: Federal Reserve.,2025-12-10 20:00:00+00:00,yes,,tok0y,tok0n,
+kalshi,SYN-K-1,SYN-EV-1,Fed decision in Dec 2025? — Hold,Resolves Yes if the Federal Reserve holds rates.,2025-12-10 19:00:00+00:00,no,,,,SYN
+polymarket,0xsyn0001,syn-1,No change in Fed interest rates after December 2025 meeting?,Resolves Yes if the FOMC leaves rates unchanged. Source: Federal Reserve.,2025-12-10 20:00:00+00:00,no,,tok1y,tok1n,
+kalshi,SYN-K-2,SYN-EV-2,CPI year-over-year in Oct 2025? — Above 3.0%,"Per the Bureau of Labor Statistics, unrounded.",2025-11-13 13:30:00+00:00,no,,,,SYN
+polymarket,0xsyn0002,syn-2,October 2025 CPI inflation above 3.0%?,"Per the Bureau of Labor Statistics release, rounded to one decimal.",2025-11-13 14:30:00+00:00,no,,tok2y,tok2n,
+kalshi,SYN-K-3,SYN-EV-3,CPI year-over-year in Nov 2025? — Above 2.9%,"Per the Bureau of Labor Statistics, unrounded.",2025-12-10 13:30:00+00:00,yes,,,,SYN
+polymarket,0xsyn0003,syn-3,November 2025 CPI inflation above 2.9%?,"Per the Bureau of Labor Statistics release, rounded to one decimal.",2025-12-10 14:30:00+00:00,no,,tok3y,tok3n,
+kalshi,SYN-K-4,SYN-EV-4,US recession in 2025?,Per NBER business cycle dating.,2025-12-31 23:59:00+00:00,no,,,,SYN
+polymarket,0xsyn0004,syn-4,US recession in 2025?,Resolves Yes if NBER or two negative GDP quarters (BEA) are reported.,2026-01-01 00:59:00+00:00,no,,tok4y,tok4n,
+kalshi,SYN-K-5,SYN-EV-5,Fed decision in Jan 2026? — Hold,Resolves Yes if the Federal Reserve holds rates.,2026-01-28 19:00:00+00:00,yes,,,,SYN
+polymarket,0xsyn0005,syn-5,No change in Fed interest rates after January 2026 meeting?,Resolves Yes if the FOMC leaves rates unchanged. Source: Federal Reserve.,2026-01-28 20:00:00+00:00,yes,,tok5y,tok5n,
+polymarket,0xdecoy0,decoy,Fed decreases interest rates by 50+ bps after December 2025 meeting?,,2025-12-10 19:00:00+00:00,,,x,y,
+polymarket,0xdecoy1,decoy,"Will Bitcoin reach $150,000 in December 2025?",,2025-12-31 23:59:00+00:00,,,x,y,
+polymarket,0xdecoy2,decoy,December 2025 CPI inflation above 3.0%?,,2026-01-13 13:30:00+00:00,,,x,y,

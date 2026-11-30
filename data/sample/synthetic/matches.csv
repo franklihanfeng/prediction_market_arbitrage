@@ -1,0 +1,7 @@
+kalshi_id,poly_id,kalshi_question,poly_question,text_score,close_gap_days,flags
+SYN-K-4,0xsyn0004,US recession in 2025?,US recession in 2025?,1.0,0.04,resolution_source_differs
+SYN-K-3,0xsyn0003,CPI year-over-year in Nov 2025? — Above 2.9%,November 2025 CPI inflation above 2.9%?,0.907,0.04,rounding_rule_differs;RESOLVED_DIFFERENTLY
+SYN-K-2,0xsyn0002,CPI year-over-year in Oct 2025? — Above 3.0%,October 2025 CPI inflation above 3.0%?,0.906,0.04,rounding_rule_differs
+SYN-K-5,0xsyn0005,Fed decision in Jan 2026? — Hold,No change in Fed interest rates after January 2026 meeting?,0.859,0.04,
+SYN-K-0,0xsyn0000,Fed decision in Dec 2025? — Cut 25bps,Fed decreases interest rates by 25 bps after December 2025 meeting?,0.821,0.04,
+SYN-K-1,0xsyn0001,Fed decision in Dec 2025? — Hold,No change in Fed interest rates after December 2025 meeting?,0.785,0.04,

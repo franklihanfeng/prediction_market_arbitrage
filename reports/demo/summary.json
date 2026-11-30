@@ -1,0 +1,17 @@
+{
+  "pairs_with_data": 6,
+  "bars": 6480,
+  "share_bars_gross_gap": 0.0659,
+  "share_bars_net_gap": 0.008,
+  "pairs_with_any_net_gap": 6,
+  "episodes": 48,
+  "median_episode_hours": 1.0,
+  "mean_episode_hours": 1.08,
+  "median_max_edge_cents": 0.45,
+  "median_entry_edge_cents": -2.16,
+  "share_entries_still_profitable": 0.0625,
+  "expected_pnl_usd": -97.94,
+  "realized_pnl_usd": -597.94,
+  "episodes_resolved_differently": 7,
+  "median_hold_days": 21.8
+}

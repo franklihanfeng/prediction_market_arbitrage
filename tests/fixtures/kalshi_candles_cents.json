@@ -1,0 +1,7 @@
+{"ticker": "KXFED-25DEC-T4.00", "candlesticks": [
+  {"end_period_ts": 1764000000, "yes_bid": {"open": 40, "low": 39, "high": 42, "close": 41},
+   "yes_ask": {"open": 43, "low": 42, "high": 44, "close": 43},
+   "price": {"open": 42, "low": 41, "high": 43, "close": 42}, "volume": 120, "open_interest": 5000},
+  {"end_period_ts": 1764003600, "yes_bid": {"close": 0}, "yes_ask": {"close": 45},
+   "price": {"close": null}, "volume": 0, "open_interest": 5000}
+]}

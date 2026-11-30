@@ -1,0 +1,9 @@
+[
+  {"id": "1", "question": "Fed decreases interest rates by 25 bps after December 2025 meeting?",
+   "conditionId": "0xabc", "slug": "fed-decreases-25-dec-2025",
+   "endDate": "2025-12-10T12:00:00Z", "description": "Resolves per the FOMC statement.",
+   "outcomes": "[\"Yes\", \"No\"]", "outcomePrices": "[\"1\", \"0\"]",
+   "clobTokenIds": "[\"111\", \"222\"]", "closed": true, "volumeNum": 5000000},
+  {"id": "2", "question": "Who will win the 2028 election?", "conditionId": "0xdef",
+   "outcomes": "[\"Alice\", \"Bob\"]", "clobTokenIds": "[\"3\", \"4\"]", "closed": false}
+]

@@ -1,0 +1,7 @@
+{"cursor": "", "markets": [
+  {"ticker": "KXFEDDECISION-25DEC-C25", "event_ticker": "KXFEDDECISION-25DEC",
+   "title": "Fed decision in Dec 2025?", "yes_sub_title": "Cut 25bps",
+   "rules_primary": "If the Federal Reserve cuts rates by 25bps, then the market resolves to Yes.",
+   "rules_secondary": "", "close_time": "2025-12-10T18:55:00Z", "result": "yes",
+   "status": "settled", "volume": 100000}
+]}

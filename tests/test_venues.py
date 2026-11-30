@@ -52,3 +52,15 @@ def test_kalshi_falls_back_to_historical(monkeypatch, load):
 
     df = kalshi.fetch_candles(Fake(), "KXFED", "T", 1763990000, 1764010000, "1h")
     assert any("/historical/" in u for u in calls) and len(df) == 2
+
+
+def test_polymarket_paginates_past_short_pages():
+    pages = {0: [{"id": i} for i in range(3)], 100: [{"id": 9}], 200: []}
+
+    class Fake:
+        def get(self, url, params=None):
+            assert params["end_date_min"].endswith("T00:00:00Z")
+            return pages[params["offset"]]
+
+    got = list(polymarket.iter_markets(Fake(), "2025-01-01", "2025-12-31"))
+    assert [m["id"] for m in got] == [0, 1, 2, 9]

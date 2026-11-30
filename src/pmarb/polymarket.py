@@ -30,15 +30,35 @@ def _json_list(v) -> list:
     return []
 
 
+def _as_list(page) -> list:
+    if isinstance(page, list):
+        return page
+    if isinstance(page, dict):  # tolerate {"data": [...]} / {"markets": [...]} wrappers
+        for key in ("data", "markets", "results"):
+            if isinstance(page.get(key), list):
+                return page[key]
+    return []
+
+
+def _iso(day: str) -> str:
+    return day if "T" in day else f"{day}T00:00:00Z"
+
+
 def iter_markets(client: CachedClient, end_date_min: str, end_date_max: str, closed: bool = True,
-                 page_size: int = 500, max_pages: int = 200) -> Iterator[dict]:
+                 page_size: int = 100, max_pages: int = 2000) -> Iterator[dict]:
+    """Page through Gamma /markets until an empty page.
+
+    Gamma caps `limit` (a short page does not mean the end), so we stop only on an empty page.
+    """
     for page_no in range(max_pages):
         params = {"closed": str(closed).lower(), "limit": page_size, "offset": page_no * page_size,
-                  "end_date_min": end_date_min, "end_date_max": end_date_max}
-        page = client.get(f"{POLY_GAMMA_BASE}/markets", params) or []
-        yield from page
-        if len(page) < page_size:
+                  "end_date_min": _iso(end_date_min), "end_date_max": _iso(end_date_max)}
+        page = _as_list(client.get(f"{POLY_GAMMA_BASE}/markets", params))
+        if not page:
             break
+        if page_no and page_no % 50 == 0:
+            print(f"    ...{page_no * page_size} Polymarket markets scanned")
+        yield from page
 
 
 def parse_market(m: dict) -> dict | None:
@@ -71,14 +91,17 @@ def parse_market(m: dict) -> dict | None:
 def fetch_markets(client: CachedClient, keywords: list[str], end_date_min: str,
                   end_date_max: str, closed: bool = True) -> pd.DataFrame:
     kws = [k.lower() for k in keywords]
-    rows = []
+    rows, scanned, kw_hits = [], 0, 0
     for m in iter_markets(client, end_date_min, end_date_max, closed):
+        scanned += 1
         text = f"{m.get('question', '')} {m.get('slug', '')}".lower()
         if kws and not any(k in text for k in kws):
             continue
+        kw_hits += 1
         row = parse_market(m)
         if row:
             rows.append(row)
+    print(f"  scanned {scanned}, keyword matches {kw_hits}, binary YES/NO {len(rows)}")
     return finalize_markets(rows)
 
 

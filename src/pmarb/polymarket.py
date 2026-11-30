@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Iterator
 
 import pandas as pd
+import requests
 
 from .config import POLY_CLOB_BASE, POLY_GAMMA_BASE
 from .http import CachedClient
@@ -44,21 +45,79 @@ def _iso(day: str) -> str:
     return day if "T" in day else f"{day}T00:00:00Z"
 
 
-def iter_markets(client: CachedClient, end_date_min: str, end_date_max: str, closed: bool = True,
-                 page_size: int = 100, max_pages: int = 2000) -> Iterator[dict]:
-    """Page through Gamma /markets until an empty page.
+# Gamma refuses offsets past roughly 2,000 (HTTP 422), so one query can't page through
+# everything. We query by topic tag, and split the date window when a query is truncated.
+OFFSET_CAP = 2000
+TAG_KEYWORDS = ["fed", "fomc", "interest-rate", "rates", "cpi", "inflation", "recession", "gdp",
+                "economy", "economic", "macro", "jobs", "unemployment"]
 
-    Gamma caps `limit` (a short page does not mean the end), so we stop only on an empty page.
-    """
-    for page_no in range(max_pages):
-        params = {"closed": str(closed).lower(), "limit": page_size, "offset": page_no * page_size,
-                  "end_date_min": _iso(end_date_min), "end_date_max": _iso(end_date_max)}
-        page = _as_list(client.get(f"{POLY_GAMMA_BASE}/markets", params))
+
+def _get_or_none(client: CachedClient, url: str, params: dict):
+    """GET that returns None on a 422 (Gamma's answer to an offset past its cap)."""
+    try:
+        return client.get(url, params)
+    except requests.HTTPError as e:
+        if e.response is not None and e.response.status_code == 422:
+            return None
+        raise
+
+
+def find_tags(client: CachedClient, keywords: list[str] = TAG_KEYWORDS, page_size: int = 500
+              ) -> list[dict]:
+    """Gamma tags whose slug or label mentions one of the keywords."""
+    tags, offset = [], 0
+    while offset <= OFFSET_CAP:
+        page = _as_list(_get_or_none(client, f"{POLY_GAMMA_BASE}/tags",
+                                     {"limit": page_size, "offset": offset}))
         if not page:
             break
-        if page_no and page_no % 50 == 0:
-            print(f"    ...{page_no * page_size} Polymarket markets scanned")
-        yield from page
+        tags += page
+        offset += page_size
+    out = []
+    for t in tags:
+        text = f"{t.get('slug', '')} {t.get('label', '')}".lower()
+        if any(k in text for k in keywords):
+            out.append({"id": t.get("id"), "slug": t.get("slug"), "label": t.get("label")})
+    return out
+
+
+def _scan_window(client, base: dict, t0: pd.Timestamp, t1: pd.Timestamp, page_size: int,
+                 depth: int = 0) -> Iterator[dict]:
+    got, truncated = [], False
+    for offset in range(0, OFFSET_CAP + page_size, page_size):
+        params = {**base, "limit": page_size, "offset": offset,
+                  "end_date_min": t0.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "end_date_max": t1.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        raw = _get_or_none(client, f"{POLY_GAMMA_BASE}/markets", params)
+        if raw is None:
+            if offset == 0:
+                raise RuntimeError(f"Gamma rejected the query itself (HTTP 422): {params}")
+            truncated = True
+            break
+        page = _as_list(raw)
+        if not page:
+            break
+        got += page
+    else:
+        truncated = True
+    if truncated and (t1 - t0) > pd.Timedelta(hours=2) and depth < 16:
+        mid = t0 + (t1 - t0) / 2
+        yield from _scan_window(client, base, t0, mid, page_size, depth + 1)
+        yield from _scan_window(client, base, mid, t1, page_size, depth + 1)
+        return
+    if truncated:
+        print(f"    warning: more than {OFFSET_CAP} markets closing {t0} to {t1}; kept the first")
+    yield from got
+
+
+def iter_markets(client: CachedClient, end_date_min: str, end_date_max: str, closed: bool = True,
+                 page_size: int = 100, tag_id=None) -> Iterator[dict]:
+    base = {"closed": str(closed).lower()}
+    if tag_id is not None:
+        base["tag_id"] = tag_id
+    t0 = pd.Timestamp(_iso(end_date_min))
+    t1 = pd.Timestamp(_iso(end_date_max))
+    yield from _scan_window(client, base, t0, t1, page_size)
 
 
 def parse_market(m: dict) -> dict | None:
@@ -89,18 +148,33 @@ def parse_market(m: dict) -> dict | None:
 
 
 def fetch_markets(client: CachedClient, keywords: list[str], end_date_min: str,
-                  end_date_max: str, closed: bool = True) -> pd.DataFrame:
+                  end_date_max: str, closed: bool = True, use_tags: bool = True) -> pd.DataFrame:
     kws = [k.lower() for k in keywords]
-    rows, scanned, kw_hits = [], 0, 0
-    for m in iter_markets(client, end_date_min, end_date_max, closed):
-        scanned += 1
-        text = f"{m.get('question', '')} {m.get('slug', '')}".lower()
-        if kws and not any(k in text for k in kws):
-            continue
-        kw_hits += 1
-        row = parse_market(m)
-        if row:
-            rows.append(row)
+    tags = find_tags(client) if use_tags else []
+    if tags:
+        print(f"  using {len(tags)} topic tags: " + ", ".join(str(t['label']) for t in tags[:12])
+              + (" ..." if len(tags) > 12 else ""))
+        sources = [t["id"] for t in tags]
+    else:
+        print("  no topic tags found; scanning all markets by date window (slow)")
+        sources = [None]
+    rows, seen, scanned, kw_hits = [], set(), 0, 0
+    for n, tag_id in enumerate(sources, 1):
+        if tag_id is not None:
+            print(f"    tag {n}/{len(sources)}")
+        for m in iter_markets(client, end_date_min, end_date_max, closed, tag_id=tag_id):
+            key = m.get("conditionId") or m.get("id")
+            if key in seen:
+                continue
+            seen.add(key)
+            scanned += 1
+            text = f"{m.get('question', '')} {m.get('slug', '')}".lower()
+            if kws and not any(k in text for k in kws):
+                continue
+            kw_hits += 1
+            row = parse_market(m)
+            if row:
+                rows.append(row)
     print(f"  scanned {scanned}, keyword matches {kw_hits}, binary YES/NO {len(rows)}")
     return finalize_markets(rows)
 

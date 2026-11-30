@@ -122,7 +122,7 @@ Full synthetic report: [`reports/demo/RESULTS.md`](reports/demo/RESULTS.md).
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-make test      # 25 tests, offline
+make test      # 27 tests, offline
 make demo      # whole pipeline on the synthetic sample, offline
 
 # Live data (public endpoints, no keys). Pulls markets closing in the window,

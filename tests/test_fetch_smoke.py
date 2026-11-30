@@ -14,6 +14,8 @@ class FakeClient:
     def get(self, url, params=None):
         if url.endswith("/markets") and "kalshi" in url:
             return self.load("kalshi_markets.json")
+        if url.endswith("/tags"):
+            return [{"id": 7, "slug": "fed-rates", "label": "Fed Rates"}] if not params["offset"] else []
         if "gamma-api" in url:
             return self.load("polymarket_markets.json") if params["offset"] == 0 else []
         if "/candlesticks" in url:

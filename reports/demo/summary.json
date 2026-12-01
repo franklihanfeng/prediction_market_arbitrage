@@ -1,17 +1,22 @@
 {
-  "pairs_with_data": 6,
-  "bars": 6480,
-  "share_bars_gross_gap": 0.0659,
-  "share_bars_net_gap": 0.008,
-  "pairs_with_any_net_gap": 6,
-  "episodes": 48,
-  "median_episode_hours": 1.0,
-  "mean_episode_hours": 1.08,
-  "median_max_edge_cents": 0.45,
-  "median_entry_edge_cents": -2.16,
-  "share_entries_still_profitable": 0.0625,
-  "expected_pnl_usd": -97.94,
-  "realized_pnl_usd": -597.94,
-  "episodes_resolved_differently": 7,
-  "median_hold_days": 21.8
+  "naive": {
+    "structures": 12,
+    "structures_with_prices": 12,
+    "structures_settled_as_planned": "10 of 12",
+    "structure_hours": 12920,
+    "share_hours_gross_gap": 0.0306,
+    "share_hours_net_gap": 0.003,
+    "structures_with_any_net_gap": 9,
+    "median_net_edge_cents": -2.98,
+    "episodes": 32,
+    "median_episode_hours": 1.0,
+    "max_episode_hours": 3.0,
+    "median_peak_edge_cents": 0.18,
+    "median_edge_at_entry_cents": -1.35,
+    "share_entries_still_profitable": 0.1562,
+    "expected_pnl_usd": -40.52,
+    "realized_pnl_usd": -640.52,
+    "episodes_not_settled_as_planned": 8,
+    "median_hold_days": 29.1
+  }
 }

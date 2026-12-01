@@ -38,6 +38,8 @@ class BacktestConfig:
     # Polymarket's public price history is a single price, not a bid/ask. We assume you
     # pay this many dollars above it to buy either side (half the quoted spread).
     poly_half_spread: float = 0.01
+    # Trailing median over this many bars of the Polymarket price (1 = raw prints).
+    poly_smoothing_bars: int = 3
     # Kalshi candles do give bid/ask; if only a last price exists we use this instead.
     kalshi_half_spread_fallback: float = 0.01
     min_net_edge: float = 0.0        # dollars per $1 payout required to count a gap
@@ -53,7 +55,8 @@ class MatchConfig:
     # Kalshi series to pull. Fed decisions, CPI and a few macro/political series that
     # Polymarket also lists. Extend freely.
     kalshi_series: list[str] = field(default_factory=lambda: [
-        "KXFEDDECISION", "KXFED", "KXCPIYOY", "KXCPI", "KXRECSSNBER", "KXGDP",
+        "KXFEDDECISION", "KXFED", "KXCPIYOY", "KXCPI", "KXCPICORE", "KXCPICOREYOY",
+        "KXRECSSNBER", "KXGDP",
     ])
     # Keywords used to pull candidate markets from Polymarket's Gamma API.
     poly_keywords: list[str] = field(default_factory=lambda: [

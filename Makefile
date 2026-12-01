@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: install test demo fetch match backtest report all
+.PHONY: install test sample demo fetch match report all
 
 install:
 	$(PY) -m pip install -r requirements.txt
@@ -8,7 +8,11 @@ install:
 test:
 	$(PY) -m pytest -q
 
-# Runs the whole pipeline offline on the bundled SYNTHETIC sample (no network).
+# Re-runs the analysis offline on the bundled REAL sample (fetched Nov 2026).
+sample:
+	PYTHONPATH=src $(PY) -m pmarb.cli report --data data/sample/live --out reports/live
+
+# Pipeline check on generated SYNTHETIC data (no network).
 demo:
 	PYTHONPATH=src $(PY) -m pmarb.cli demo
 
@@ -19,10 +23,7 @@ fetch:
 match:
 	PYTHONPATH=src $(PY) -m pmarb.cli match
 
-backtest:
-	PYTHONPATH=src $(PY) -m pmarb.cli backtest
-
 report:
 	PYTHONPATH=src $(PY) -m pmarb.cli report
 
-all: fetch match backtest report
+all: fetch report

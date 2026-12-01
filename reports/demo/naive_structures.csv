@@ -1,0 +1,13 @@
+sid,kind,family,payout,legs,questions,notes
+SYN-K-4 ~ 0xsyn0004 A,text,text:SYN-K-4,1.0,YES kalshi SYN-K-4 + NO polymarket 0xsyn0004,US recession in 2025? | US recession in 2025?,resolution_source_differs
+SYN-K-4 ~ 0xsyn0004 B,text,text:SYN-K-4,1.0,NO kalshi SYN-K-4 + YES polymarket 0xsyn0004,US recession in 2025? | US recession in 2025?,resolution_source_differs
+SYN-K-3 ~ 0xsyn0003 A,text,text:SYN-K-3,1.0,YES kalshi SYN-K-3 + NO polymarket 0xsyn0003,CPI year-over-year in Nov 2025? — Above 2.9% | November 2025 CPI inflation above 2.9%?,rounding_rule_differs; RESOLVED_DIFFERENTLY
+SYN-K-3 ~ 0xsyn0003 B,text,text:SYN-K-3,1.0,NO kalshi SYN-K-3 + YES polymarket 0xsyn0003,CPI year-over-year in Nov 2025? — Above 2.9% | November 2025 CPI inflation above 2.9%?,rounding_rule_differs; RESOLVED_DIFFERENTLY
+SYN-K-2 ~ 0xsyn0002 A,text,text:SYN-K-2,1.0,YES kalshi SYN-K-2 + NO polymarket 0xsyn0002,CPI year-over-year in Oct 2025? — Above 3.0% | October 2025 CPI inflation above 3.0%?,rounding_rule_differs
+SYN-K-2 ~ 0xsyn0002 B,text,text:SYN-K-2,1.0,NO kalshi SYN-K-2 + YES polymarket 0xsyn0002,CPI year-over-year in Oct 2025? — Above 3.0% | October 2025 CPI inflation above 3.0%?,rounding_rule_differs
+SYN-K-5 ~ 0xsyn0005 A,text,text:SYN-K-5,1.0,YES kalshi SYN-K-5 + NO polymarket 0xsyn0005,Fed decision in Jan 2026? — Hold | No change in Fed interest rates after January 2026 meeting?,
+SYN-K-5 ~ 0xsyn0005 B,text,text:SYN-K-5,1.0,NO kalshi SYN-K-5 + YES polymarket 0xsyn0005,Fed decision in Jan 2026? — Hold | No change in Fed interest rates after January 2026 meeting?,
+SYN-K-0 ~ 0xsyn0000 A,text,text:SYN-K-0,1.0,YES kalshi SYN-K-0 + NO polymarket 0xsyn0000,Fed decision in Dec 2025? — Cut 25bps | Fed decreases interest rates by 25 bps after December 2025 meeting?,
+SYN-K-0 ~ 0xsyn0000 B,text,text:SYN-K-0,1.0,NO kalshi SYN-K-0 + YES polymarket 0xsyn0000,Fed decision in Dec 2025? — Cut 25bps | Fed decreases interest rates by 25 bps after December 2025 meeting?,
+SYN-K-1 ~ 0xsyn0001 A,text,text:SYN-K-1,1.0,YES kalshi SYN-K-1 + NO polymarket 0xsyn0001,Fed decision in Dec 2025? — Hold | No change in Fed interest rates after December 2025 meeting?,
+SYN-K-1 ~ 0xsyn0001 B,text,text:SYN-K-1,1.0,NO kalshi SYN-K-1 + YES polymarket 0xsyn0001,Fed decision in Dec 2025? — Hold | No change in Fed interest rates after December 2025 meeting?,

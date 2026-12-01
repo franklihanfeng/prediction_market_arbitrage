@@ -44,7 +44,19 @@ class CachedClient:
         path.write_text(json.dumps(data))
         return data
 
-    def _fetch(self, url: str, params: dict | None) -> Any:
+    def get_text(self, url: str, params: dict | None = None, use_cache: bool = True) -> str | None:
+        """Like get(), for CSV and other non-JSON responses (cached as a JSON string)."""
+        path = self._key(url, params).with_suffix(".txt.json")
+        if use_cache and path.exists():
+            return json.loads(path.read_text())
+        if self.offline:
+            raise FileNotFoundError(f"offline and not cached: {url} {params}")
+        data = self._fetch(url, params, text=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return data
+
+    def _fetch(self, url: str, params: dict | None, text: bool = False) -> Any:
         delay = 1.0
         for attempt in range(self.retries + 1):
             wait = self.min_interval - (time.monotonic() - self._last)
@@ -61,7 +73,7 @@ class CachedClient:
                     return None
                 if r.status_code not in (429, 500, 502, 503, 504):
                     r.raise_for_status()
-                    return r.json()
+                    return r.text if text else r.json()
                 if attempt == self.retries:
                     r.raise_for_status()
             time.sleep(delay)

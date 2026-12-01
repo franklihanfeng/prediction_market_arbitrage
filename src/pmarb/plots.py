@@ -18,9 +18,8 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 def _style(ax, title: str, banner: str | None):
     ax.set_title(title, loc="left", color=INK, fontsize=11, pad=10)
-    if banner:
-        ax.text(1.0, 1.02, banner, transform=ax.transAxes, ha="right", va="bottom",
-                fontsize=8, color=INK2)
+    if banner:   # bottom-right of the figure, clear of the title
+        ax.figure.text(0.99, 0.005, banner, ha="right", va="bottom", fontsize=7, color=INK2)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
@@ -122,3 +121,84 @@ def episode_durations(episodes: pd.DataFrame, path: Path, banner: str | None = N
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+# ------------------------------------------------------------------- research figures
+
+
+def _save(fig, path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def absorption_chart(ab: pd.DataFrame, path: Path, unit: str, banner: str | None = None):
+    """Average share of the final move each venue has made, by time since the release."""
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.axhline(1.0, color=GRID, linewidth=1)
+    ax.axvline(0, color=INK2, linewidth=0.8, linestyle=":")
+    ax.plot(ab.h, ab.share_k, color=KALSHI, linewidth=2, label="Kalshi")
+    ax.plot(ab.h, ab.share_p, color=POLY, linewidth=2, label="Polymarket")
+    ax.text(ab.h.iloc[-1], ab.share_k.iloc[-1], "  Kalshi", color=KALSHI, va="center", fontsize=8)
+    ax.text(ab.h.iloc[-1], ab.share_p.iloc[-1], "  Polymarket", color=POLY, va="center",
+            fontsize=8)
+    ax.set_xlabel(f"{unit} since the release", color=INK2, fontsize=9)
+    ax.set_ylabel("share of the final move", color=INK2, fontsize=9)
+    n = int(ab.n.max()) if len(ab) else 0
+    _style(ax, f"Who prices CPI and FOMC news first ({n} pair-events)", banner)
+    _save(fig, path)
+
+
+def shares_chart(t: pd.DataFrame, path: Path, banner: str | None = None):
+    """Kalshi's component share (dot) and information-share bounds (bar), per pair."""
+    t = t.dropna(subset=["cs_k"]).sort_values("cs_k")
+    fig, ax = plt.subplots(figsize=(8, max(2.5, 0.32 * len(t) + 1)))
+    y = np.arange(len(t))
+    ax.axvline(0.5, color=INK2, linewidth=0.8, linestyle=":")
+    ax.hlines(y, t.is_k_low.clip(0, 1), t.is_k_high.clip(0, 1), color="#7fb2ee", linewidth=5,
+              label="Hasbrouck information share (bounds)")
+    ax.scatter(t.cs_k.clip(-0.1, 1.1), y, color=KALSHI, zorder=3, s=22,
+               label="Gonzalo-Granger component share")
+    ax.set_yticks(y, [str(p)[:38] for p in t.pid], fontsize=7)
+    ax.set_xlim(-0.12, 1.12)
+    ax.set_xlabel("Kalshi's share of price discovery (1 = Kalshi leads)", color=INK2, fontsize=9)
+    ax.legend(fontsize=7, frameon=False, loc="lower right")
+    _style(ax, "Price-discovery share by pair", banner)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    _save(fig, path)
+
+
+def calibration_chart(curves: dict, path: Path, banner: str | None = None):
+    """Reliability diagram: predicted probability vs observed frequency, per venue."""
+    fig, ax = plt.subplots(figsize=(5.2, 5))
+    ax.plot([0, 1], [0, 1], color=GRID, linewidth=1)
+    for venue, c in curves.items():
+        col = KALSHI if venue == "kalshi" else POLY
+        ax.plot(c.mean_p, c.freq, color=col, linewidth=1.5, marker="o",
+                markersize=5, label=f"{venue.capitalize()} ({int(c.n.sum())} markets)")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("price (implied probability)", color=INK2, fontsize=9)
+    ax.set_ylabel("share that resolved YES", color=INK2, fontsize=9)
+    ax.legend(fontsize=8, frameon=False, loc="upper left")
+    _style(ax, "Calibration, 24h before close", banner)
+    _save(fig, path)
+
+
+def decay_chart(curves: pd.DataFrame, path: Path, banner: str | None = None):
+    """Average remaining share of a gap h hours after it was seen, inside vs outside the band."""
+    fig, ax = plt.subplots(figsize=(7.5, 4))
+    ax.axhline(0.5, color=GRID, linewidth=1)
+    for flag, col, name in (("inside", "#9aa5b1", "started inside the cost band"),
+                            ("outside", KALSHI, "started outside the cost band")):
+        c = curves[curves.start == flag]
+        ax.plot(c.h, c.remaining, color=col, linewidth=2)
+        ax.text(c.h.iloc[-1], c.remaining.iloc[-1], "  " + name, color=col,
+                va="center", fontsize=8)
+    ax.set_xlim(0, curves.h.max() * 1.45)
+    ax.set_ylim(0, max(1.15, float(curves.remaining.max()) + 0.05))
+    ax.set_xlabel("hours after the gap was observed", color=INK2, fontsize=9)
+    ax.set_ylabel("average share of the gap still open", color=INK2, fontsize=9)
+    _style(ax, "Gaps worth trading close faster", banner)
+    _save(fig, path)

@@ -1,0 +1,3 @@
+method,labelled_pairs,tradable_tp,tradable_fp,tradable_fn,tradable_precision,tradable_recall,tradable_f1,same_tp,same_fp,same_fn,same_precision,same_recall,same_f1,accuracy_3class
+text matcher,396,2,24,8,0.07692307692307693,0.2,0.1111111111111111,2,24,6,0.07692307692307693,0.25,0.11764705882352941,0.9191919191919192
+text matcher + risk flags,396,0,21,10,0.0,0.0,,0,21,8,0.0,0.0,,0.9217171717171717

@@ -4,6 +4,12 @@
     python -m pmarb.cli report                     # analyse data/processed -> reports/live
     python -m pmarb.cli report --data data/sample/live --out reports/live
     python -m pmarb.cli demo                       # offline, SYNTHETIC data, pipeline check
+
+Research studies (see README):
+    python -m pmarb.cli fetch-research --start 2025-01-01 [--wide]
+    python -m pmarb.cli research --data data/research
+    python -m pmarb.cli llm-judge --data data/research [--wide] [--limit 50]
+    python -m pmarb.cli label --data data/research     # hand-label pairs for Study 4
 """
 
 from __future__ import annotations
@@ -291,6 +297,65 @@ def cmd_demo(args):
     print(json.dumps(summary, indent=2, default=str))
 
 
+# ---------------------------------------------------------------------------- research
+
+def cmd_fetch_research(args):
+    from . import research_fetch
+    research_fetch.run(args.start, args.end, args.lookback_days, not args.no_minutes,
+                       args.wide, args.wide_start, args.wide_max)
+
+
+def cmd_research(args):
+    from . import research
+    research.run(args.data, args.out, args.banner)
+
+
+def cmd_llm_judge(args):
+    from . import llm_match, research
+    d = args.data / "wide" if args.wide else args.data
+    markets = research.load_markets(d / "markets.csv")
+    cands = llm_match.candidates(markets)
+    if args.labelled_only:
+        g = llm_match.gold(markets, cands, research.HAND_LABELS)
+        cands = cands.merge(g[["kalshi_id", "poly_id"]], on=["kalshi_id", "poly_id"])
+    j = llm_match.judge(markets, cands, d / "llm_cache.jsonl", model=args.model,
+                        workers=args.workers, limit=args.limit, dry_run=args.dry_run)
+    print(f"{len(j)} candidates have a judgment from {args.model}. "
+          f"Re-run `research --data {args.data}` to score them.")
+
+
+def cmd_label(args):
+    """Interactive: show candidate pairs the parser cannot label, record same/opposite/different."""
+    from . import llm_match, research
+    d = args.data / "wide" if args.wide else args.data
+    markets = research.load_markets(d / "markets.csv")
+    cands = llm_match.candidates(markets)
+    done = llm_match.load_hand_labels(research.HAND_LABELS)
+    parsed = llm_match.parser_labels(markets, cands)
+    skip = set(zip(done.kalshi_id, done.poly_id)) | set(zip(parsed.kalshi_id, parsed.poly_id))
+    todo = cands[[(k, p) not in skip for k, p in zip(cands.kalshi_id, cands.poly_id)]]
+    todo = todo.sort_values("text_score", ascending=False).head(args.n)
+    mk = markets.set_index(["venue", "market_id"])
+    research.HAND_LABELS.parent.mkdir(parents=True, exist_ok=True)
+    new = not research.HAND_LABELS.exists()
+    keys = {"s": "same", "o": "opposite", "d": "different"}
+    with research.HAND_LABELS.open("a") as f:
+        if new:
+            f.write("kalshi_id,poly_id,label\n")
+        for i, r in enumerate(todo.itertuples(), 1):
+            k, p = mk.loc[("kalshi", r.kalshi_id)], mk.loc[("polymarket", r.poly_id)]
+            print(f"\n[{i}/{len(todo)}] text score {r.text_score}")
+            print(f"A (Kalshi)     {k.question}\n  {str(k.rules)[:600]}")
+            print(f"B (Polymarket) {p.question}\n  {str(p.rules)[:600]}")
+            a = input("same / opposite / different / skip / quit [s/o/d/k/q]: ").strip().lower()
+            if a == "q":
+                break
+            if a in keys:
+                f.write(f"{r.kalshi_id},{r.poly_id},{keys[a]}\n")
+                f.flush()
+    print(f"Saved to {research.HAND_LABELS}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="pmarb")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -308,6 +373,37 @@ def main(argv=None):
     d = sub.add_parser("demo", help="run everything offline on the synthetic sample")
     d.add_argument("--regenerate", action="store_true")
     d.set_defaults(fn=cmd_demo)
+
+    fr = sub.add_parser("fetch-research", help="wider data pull for the research studies")
+    fr.add_argument("--start", default="2025-01-01")
+    fr.add_argument("--end", default=None)
+    fr.add_argument("--lookback-days", type=int, default=30)
+    fr.add_argument("--no-minutes", action="store_true", help="skip one-minute event data")
+    fr.add_argument("--wide", action="store_true", help="also pull all topics (Study 4)")
+    fr.add_argument("--wide-start", default=None, help="default: 90 days before --end")
+    fr.add_argument("--wide-max", type=int, default=20000)
+    fr.set_defaults(fn=cmd_fetch_research)
+    r = sub.add_parser("research", help="run the four studies and write RESULTS.md")
+    r.add_argument("--data", type=Path, default=DATA_DIR / "research")
+    r.add_argument("--out", type=Path, default=REPORTS_DIR / "research")
+    r.add_argument("--banner", default=None)
+    r.set_defaults(fn=cmd_research)
+    from .llm_match import DEFAULT_MODEL
+    j = sub.add_parser("llm-judge", help="Study 4: ask an LLM (your ANTHROPIC_API_KEY)")
+    j.add_argument("--data", type=Path, default=DATA_DIR / "research")
+    j.add_argument("--wide", action="store_true")
+    j.add_argument("--model", default=DEFAULT_MODEL)
+    j.add_argument("--workers", type=int, default=4)
+    j.add_argument("--limit", type=int, default=None, help="judge at most this many new pairs")
+    j.add_argument("--labelled-only", action="store_true",
+                   help="only pairs with a parser or hand label (cheapest useful run)")
+    j.add_argument("--dry-run", action="store_true", help="count and estimate, call nothing")
+    j.set_defaults(fn=cmd_llm_judge)
+    lb = sub.add_parser("label", help="Study 4: hand-label candidate pairs")
+    lb.add_argument("--data", type=Path, default=DATA_DIR / "research")
+    lb.add_argument("--wide", action="store_true")
+    lb.add_argument("-n", type=int, default=100)
+    lb.set_defaults(fn=cmd_label)
     args = ap.parse_args(argv)
     args.fn(args)
 

@@ -2,6 +2,8 @@
 
 Endpoints used (Trade API v2, docs.kalshi.com):
     GET /markets                                         list markets (cursor pagination)
+    GET /historical/markets                              markets settled before Kalshi's
+                                                         historical cutoff (same shape)
     GET /series/{series}/markets/{ticker}/candlesticks   OHLC of bid/ask/trade per period
     GET /historical/markets/{ticker}/candlesticks        same, for markets settled before
                                                          Kalshi's historical cutoff
@@ -35,16 +37,21 @@ def _dollars(obj: dict | None, key: str) -> float | None:
     return None if v is None else float(v) / 100.0
 
 
-def iter_markets(client: CachedClient, series_ticker: str, status: str | None = "settled",
-                 limit: int = 1000) -> Iterator[dict]:
+def iter_markets(client: CachedClient, series_ticker: str | None, status: str | None = "settled",
+                 limit: int = 1000, historical: bool = False, extra: dict | None = None
+                 ) -> Iterator[dict]:
+    """Page through /markets (or /historical/markets, which takes no status filter)."""
     cursor = None
+    path = "/historical/markets" if historical else "/markets"
     while True:
-        params = {"series_ticker": series_ticker, "limit": limit}
-        if status:
+        params = {"limit": limit, **(extra or {})}
+        if series_ticker:
+            params["series_ticker"] = series_ticker
+        if status and not historical:
             params["status"] = status
         if cursor:
             params["cursor"] = cursor
-        page = client.get(f"{KALSHI_BASE}/markets", params) or {}
+        page = client.get(f"{KALSHI_BASE}{path}", params) or {}
         yield from page.get("markets", [])
         cursor = page.get("cursor")
         if not cursor:
@@ -65,16 +72,27 @@ def parse_market(m: dict, series_ticker: str | None = None) -> dict:
         "rules": rules,
         "close_time": m.get("close_time") or m.get("expiration_time"),
         "result": result if result in ("yes", "no") else None,
-        "volume": m.get("volume"),
+        "volume": _num(m.get("volume_fp", m.get("volume"))),
         "yes_token": None,
         "no_token": None,
         "series": series_ticker or m.get("series_ticker"),
     }
 
 
-def fetch_markets(client: CachedClient, series: list[str], status: str | None = "settled"
-                  ) -> pd.DataFrame:
+def _num(v) -> float | None:
+    """Volume comes as an int (`volume`) or a fixed-point string (`volume_fp`)."""
+    try:
+        return None if v in (None, "") else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def fetch_markets(client: CachedClient, series: list[str], status: str | None = "settled",
+                  include_historical: bool = False) -> pd.DataFrame:
     rows = [parse_market(m, s) for s in series for m in iter_markets(client, s, status)]
+    if include_historical:
+        rows += [parse_market(m, s) for s in series
+                 for m in iter_markets(client, s, None, historical=True)]
     return finalize_markets(rows)
 
 

@@ -1,0 +1,29 @@
+{
+  "threshold": {
+    "n_inside": 6610,
+    "n_outside": 1170,
+    "phi_inside": 0.9293490114683374,
+    "phi_inside_ci": [
+      0.8724168478800641,
+      0.9697547231823865
+    ],
+    "half_life_inside_bars": 9.460057653132434,
+    "phi_outside": 0.8139155679860903,
+    "phi_outside_ci": [
+      0.7688438222272372,
+      0.8487271929126257
+    ],
+    "half_life_outside_bars": 3.366448509876322,
+    "share_outside": 0.15038560411311053,
+    "p_outside_not_faster": 0.006
+  },
+  "oos": {
+    "cutoff": "2026-10-04 21:36",
+    "n_train": 5721,
+    "n_test": 1776,
+    "base_rate_test": 0.06981981981981981,
+    "auc_persistence_only": 0.8482777474029526,
+    "auc_features_only": 0.7933931500429586,
+    "auc_features_plus_persistence": 0.9226646098570648
+  }
+}

@@ -3,4 +3,7 @@ pandas>=2.1
 requests>=2.31
 scikit-learn>=1.4
 matplotlib>=3.8
+scipy>=1.11
+statsmodels>=0.14
 pytest>=8.0
+# Study 4 only (LLM judge, needs your own ANTHROPIC_API_KEY): pip install anthropic

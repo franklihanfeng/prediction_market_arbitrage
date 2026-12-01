@@ -6,3 +6,5 @@ data/raw/
 data/processed/
 *.egg-info/
 .DS_Store
+# research pull: large; commit only the small outputs you want to share
+data/research/quotes*.csv.gz
